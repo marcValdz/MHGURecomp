@@ -372,6 +372,10 @@ int config_live_share_deviant(void);   // [Multiplayer] ShareDeviantCredit
 int config_live_aa(void);
 void config_live_ldn(char *server, size_t server_size, char *key, size_t key_size);  // [Multiplayer] Server, Key
 bool config_restart_required(const Config *draft); // Raw cold fields vs this process's startup INI values.
+// Quick apply: the settings menu's unsaved hot values made live (config_preview), and the live values from before
+// it put back when the menu closes without saving them (config_preview_end; nothing to do after a save).
+void config_preview(const Config *draft);
+void config_preview_end(void);
 float config_audio_gain(void);  // atomic, safe on audio threads; 0 while muted in the background
 int config_audio_output(void);  // [Audio] Output as saved (AUDIO_OUT_*), atomic: the audio thread reopens the device
 void config_audio_device(char *name, size_t size);  // [Audio] Device as saved ("" the default), for the audio threads
