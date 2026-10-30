@@ -318,3 +318,8 @@ needs. The upscaler itself is called from one place: `run_fsr` in `fsr.c` prepar
 (`[Upscaler] Method`: FSR 3.1 or, since 2026-11-26, Qualcomm's SGSR 2; see `docs/SGSR2-PORT.md`). SGSR 2 needs no reactive mask and no sharpening:
 its velocity input is only the moving objects' vectors, with static pixels reprojected from depth. A DLSS backend (NVIDIA, via NGX or Streamline on
 Vulkan) could be added the same way by someone with an NVIDIA RTX card. The author has no such card, so it is neither implemented nor tested.
+
+SMAA T2x (`[Anti-aliasing] AntiAliasing = SMAAT2x`, docs/STATUS.md) uses that preparation at the render size: `frame_vectors` (the prep,
+object motion and finish steps `run_fsr` runs first) and then `run_t2x` instead of an upscaler, in place, without stand-ins. For it the
+main camera's hooks are always in (`camjit_init`; without jitter they only record the camera), and `vk_fsr_present` is called every frame
+(it returns at once while neither FSR nor T2x runs).

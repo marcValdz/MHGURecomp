@@ -290,7 +290,8 @@ Every setting is also in `mhgurecomp.ini`, with a comment above each one that ex
   kept in `window.txt` beside `mhgurecomp.ini` (not on Wayland, where programs can't place their windows)
 - `[Anti-aliasing]`: `MSAA` (Off / 2x / 4x / 8x), `FXAA` (On / Off), `FXAAMode` (Original / 3_11: FXAA 3.11 in
   place of GU's FXAA, sharper textures; default Original), `AntiAliasing` (FXAA / SMAA: SMAA 1x in place of
-  any FXAA; default FXAA)
+  any FXAA / SMAAT2x: SMAA with the camera jittered and the last two frames combined along their motion; default
+  FXAA)
 - `[Upscaler]`: `FSR` (Off / On, default Off), `Method` (FSR3 / SGSR2, default FSR3), `FSRQuality` (NativeAA /
   Quality / Balanced / Performance / UltraPerformance), `Sharpness`. The upscaler replaces MSAA and FXAA while it
   is on. SGSR 2 is Qualcomm's mobile upscaler for Adreno GPUs. Details: `docs/FSR-PORT.md`, `docs/SGSR2-PORT.md`
