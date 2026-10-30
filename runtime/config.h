@@ -16,6 +16,7 @@ enum { FXAA_ORIGINAL, FXAA_311 };  // [Anti-aliasing] FXAAMode (runtime/nvn/vulk
 enum { AUDIO_OUT_STEREO, AUDIO_OUT_51 };  // [Audio] Output (runtime/services/audio.c)
 enum { VSYNC_OFF, VSYNC_LOW_LATENCY, VSYNC_SMOOTH };  // [Performance] VSync: immediate, mailbox, FIFO (nvn/vulkan/device.c)
 enum { FRIEND_STATUS_ONLINE, FRIEND_STATUS_DND, FRIEND_STATUS_OFFLINE };  // [Multiplayer] FriendStatus (net/ldn.c)
+enum { AA_FXAA, AA_SMAA };        // [Anti-aliasing] AntiAliasing (runtime/nvn/vulkan/smaa.c)
 
 // [Keybinds]: the keyboard and mouse controls (runtime/host_input.c), in the file's order. Each takes up to two keys
 // or mouse buttons: an SDL scancode, KEY_MOUSE + SDL_BUTTON_*, or the wheel's KEY_WHEEL_UP / KEY_WHEEL_DOWN (0: none).
@@ -188,6 +189,7 @@ typedef struct {
     char bottom_wallpaper[64]; // [Dual Screen] Wallpaper: a BMP in the wallpapers folder, "" each in turn
     int bottom_window;        // [Dual Screen] Window (PC): BOTTOM_WINDOW_*, how the bottom screen's window shows
     int swap_screens;         // [Dual Screen] SwapScreens (Android): the game on the second display, the bottom screen on the game's
+    int aa;                   // [Anti-aliasing] AntiAliasing: AA_*, what draws in the game's FXAA pass
 } Config;
 // The dual-screen bottom screen: in every build with the Vulkan renderer. The second display is Android's (a
 // Presentation: android/java/.../DualScreen.java, second_display_android.c), or on PC another monitor (an SDL window:
@@ -365,6 +367,7 @@ int config_live_discord(void);         // [Discord] RichPresence
 int config_live_discord_hunter(void);  // [Discord] ShowHunter
 int config_live_share_urgent(void);    // [Multiplayer] ShareUrgentCredit
 int config_live_share_deviant(void);   // [Multiplayer] ShareDeviantCredit
+int config_live_aa(void);
 void config_live_ldn(char *server, size_t server_size, char *key, size_t key_size);  // [Multiplayer] Server, Key
 bool config_restart_required(const Config *draft); // Raw cold fields vs this process's startup INI values.
 float config_audio_gain(void);  // atomic, safe on audio threads; 0 while muted in the background

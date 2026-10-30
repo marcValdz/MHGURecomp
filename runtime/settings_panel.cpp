@@ -409,6 +409,7 @@ bool equal(const Config &a, const Config &b) {
     SAME(msaa);
     SAME(fxaa);
     SAME(fxaa_mode);
+    SAME(aa);
     SAME(face_buttons);
     SAME(stick_deadzone[0]);
     SAME(stick_deadzone[1]);
@@ -2265,6 +2266,7 @@ void reset_section() {
         c.msaa = f.msaa;
         c.fxaa = f.fxaa;
         c.fxaa_mode = f.fxaa_mode;
+        c.aa = f.aa;
         c.volume = f.volume;
         c.mute_in_background = f.mute_in_background;
         c.audio_output = f.audio_output;
@@ -2844,6 +2846,14 @@ std::vector<Row> main_rows() {
         }
         add_choice(r, "fxaamode", "FXAA mode", c.fxaa_mode, {tr("Original"), "3.11"}, [](int v) { c.fxaa_mode = v; },
                    ini("FXAAMode"));
+        if (g_config.fsr) {
+            r.back().cold = true;
+            if (c.fsr) {
+                r.back().enabled = false;
+                r.back().value = tr("Off (FSR)");
+            }
+        }
+        add_choice(r, "aa", "Anti-aliasing", c.aa, {"FXAA", "SMAA"}, [](int v) { c.aa = v; }, ini("AntiAliasing"));
         if (g_config.fsr) {
             r.back().cold = true;
             if (c.fsr) {
