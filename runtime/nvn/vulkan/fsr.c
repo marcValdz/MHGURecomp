@@ -2039,7 +2039,7 @@ void vk_fsr_init(void) {
     }
     g_fsr_on = g_temporal_on = true;
     camjit_set(false, rw, rh, 8);
-    if (g_config.upscaler_method == UPSCALER_FSR4) {
+    if (g_config.upscaler_method >= UPSCALER_FSR4_LITE) {
         use_fsr4 = vk_fsr4_init();
         LOG("[fsr] Method = FSR4: %s\n", use_fsr4 ? vk_fsr4_name() : "not available, FSR 3.1 is used");
     }
