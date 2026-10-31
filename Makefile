@@ -287,6 +287,14 @@ FSR_SDK_VER := 2.4.0
 FSR_SDK_URL := https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v$(FSR_SDK_VER)/Kits/FidelityFX
 FSR_SDK_DIR := third_party/fsr-sdk
 FSR_SDK_DLLS := amd_fidelityfx_loader_vk.dll amd_fidelityfx_upscaler_vk.dll
+# FSR4_DX12_BRIDGE=1 (opt-in): FSR 4 from a DX12 upscaler DLL the player supplies, run on a D3D12 device on the same GPU, for
+# GPUs whose Vulkan driver has no FSR 4 (runtime/nvn/vulkan/fsr4.c, route 3). 0 (default): none of that code is built.
+FSR4_DX12_BRIDGE ?= 0
+FSR4_STAMP := $(O)/fsr4_bridge_$(FSR4_DX12_BRIDGE).stamp
+$(FSR4_STAMP):
+	@mkdir -p $(O) && rm -f $(O)/fsr4_bridge_*.stamp && touch $@
+$(O)/rt/nvn/vulkan/fsr4.o: $(FSR4_STAMP)
+$(O)/rt/nvn/vulkan/fsr4.o: RTFLAGS += -DFSR4_DX12_BRIDGE=$(FSR4_DX12_BRIDGE)
 # NULL_GPU=1: no renderer (runtime/nvn/backend_null.c: the game runs, nothing is drawn)
 ifeq ($(NULL_GPU),1)
 RTFLAGS  += -DMHGU_NULL_BACKEND
