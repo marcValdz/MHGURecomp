@@ -4,6 +4,7 @@
 #include "../hle.h"
 #include "../app_actions.h"
 #include "../config.h"
+#include "../mods.h"
 #include "../overlay.h"
 #include "input.h"
 #include "input_view.h"
@@ -30,8 +31,10 @@ static void title_update(Cpu *c) {
     static bool swallow;  // (the B that cancelled the confirmation: wait for its release)
     static bool armed;    // (a B pressed on the Main Menu: the request waits for its release)
     // B as the menu sees it: the game's Cancel (Game actions: MenuCancel), not the pad's B position. With Confirm bound
-    // there (south on an Xbox pad) the pad's B is the menu's Confirm, and every pick on the Main Menu asked to quit
-    bool down = input_view_menu_cancel((buttons >> BTN_B) & 1);
+    // there (south on an Xbox pad) the pad's B is the menu's Confirm, and every pick on the Main Menu asked to quit.
+    // [Controls] GameConfirm = South has the menus' two buttons the other way round: their Cancel is the Confirm input
+    bool down = gameconfirm_swaps_menus() ? input_view_menu_confirm((buttons >> BTN_A) & 1)
+                                          : input_view_menu_cancel((buttons >> BTN_B) & 1);
     bool pressed = down && !was;
     was = down;  // (kept fresh in every state: a B held over from another screen is no press here)
 

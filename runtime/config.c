@@ -119,6 +119,7 @@
     .stick_camera_smoothing = 1,                                                                    \
     .controller = "Auto",                                                                           \
     .menu_confirm = MENU_CONFIRM_ORIGINAL,                                                          \
+    .game_confirm = GAME_CONFIRM_ORIGINAL,                                                          \
     .background_input = 1,                                                                          \
     .kbm_prompts = 1,                                                                               \
     .combo_window = COMBO_LENIENT,                                                                  \
@@ -476,6 +477,13 @@ static const char DEFAULT_INI[] =
     "; Original, South (bottom button), East (right button)\n"
     "; Default: Original\n"
     "MenuConfirm = Original\n"
+    "\n"
+    "; Confirm button in the game. South: the game's menus confirm with the bottom button and go back with the right\n"
+    "; one; in towns the bottom button talks and opens boxes (the right one rolls), and in quests it also gathers and\n"
+    "; carves while a prompt is shown. The button icons follow at the next start. Needs FaceButtons = Position.\n"
+    "; Original, South (bottom button)\n"
+    "; Default: Original\n"
+    "GameConfirm = Original\n"
     "\n"
     "; Controller input is also registered if the window is out of focus\n"
     "; Default: On\n"
@@ -1063,6 +1071,7 @@ const ConfigSetting g_settings[] = {
     ON_OFF("Controls", "StickCameraSmoothing", stick_camera_smoothing, false),
     {"Controls", "Controller", SET_TEXT, F(controller), sizeof g_config.controller, 0, 0, NULL, NULL, false, ERR_MISC},
     {"Controls", "MenuConfirm", SET_CHOICE, F(menu_confirm), 0, 0, 0, "Original,South,East", NULL, false, ERR_CONFIRM},
+    {"Controls", "GameConfirm", SET_CHOICE, F(game_confirm), 0, 0, 0, "Original,South", NULL, true, ERR_CONFIRM},
     ON_OFF("Controls", "BackgroundInput", background_input, false),
     ON_OFF("Controls", "KeyboardPrompts", kbm_prompts, false),
     ON_OFF("Controls", "MenuChord", menu_chord, false),

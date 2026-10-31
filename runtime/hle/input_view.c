@@ -454,6 +454,10 @@ bool input_view_menu_cancel(bool pad_b) {
     if (!g_on || !g_menus) return pad_b;
     return ((g_snap.hold[g_var] | g_snap.pulse[g_var]) >> ACT_MENU_CANCEL) & 1;
 }
+bool input_view_menu_confirm(bool pad_a) {
+    if (!g_on || !g_menus) return pad_a;
+    return ((g_snap.hold[g_var] | g_snap.pulse[g_var]) >> ACT_MENU_CONFIRM) & 1;
+}
 // CameraLeft / Right / Up / Down as held now (mousecam.c turns the hunt camera by them)
 unsigned input_view_camera_keys(void) {
     if (!g_on) return 0;

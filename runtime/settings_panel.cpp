@@ -460,6 +460,7 @@ bool equal(const Config &a, const Config &b) {
     SAME(language);
     SAME(menu_scale);
     SAME(menu_confirm);
+    SAME(game_confirm);
     SAME(confirm_exit);
     SAME(show_fps);
     SAME(menu_chord);
@@ -2292,6 +2293,7 @@ void reset_section() {
         break;
     case 2:
         c.face_buttons = f.face_buttons;
+        c.game_confirm = f.game_confirm;
         c.stick_deadzone[0] = f.stick_deadzone[0];
         c.stick_deadzone[1] = f.stick_deadzone[1];
         c.camera_key_speed = f.camera_key_speed;
@@ -2940,6 +2942,8 @@ std::vector<Row> main_rows() {
         controller_row(r);
         add_choice(r, "face", "Face buttons", c.face_buttons, {tr("Position"), tr("Label")},
                    [](int v) { c.face_buttons = v; }, ini("FaceButtons"));
+        add_choice(r, "game.confirm", "Confirm button (game)", c.game_confirm, {tr("Original"), tr("Bottom button")},
+                   [](int v) { c.game_confirm = v; }, ini("GameConfirm"));
         number(r, "stick.left", "Left stick dead zone (%)", &c.stick_deadzone[0], (int)lo("LeftStickDeadzone"),
                (int)hi("LeftStickDeadzone"), 1, ini("LeftStickDeadzone"));
         number(r, "stick.right", "Right stick dead zone (%)", &c.stick_deadzone[1], (int)lo("RightStickDeadzone"),
