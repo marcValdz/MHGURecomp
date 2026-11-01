@@ -12,6 +12,7 @@
 #include "hle.h"
 #include "hle/itembar.h"
 #include "hle/mousecam.h"
+#include "hle/rendersize.h"
 #include "kernel.h"
 #include "mods.h"
 #include "engine_module.h"
@@ -102,6 +103,7 @@ static void boot(const char *root) {
     { void texslots_init(void); texslots_init(); }  // (texture / sampler descriptor slots under one lock: runtime/hle/texslots.c)
     camjit_init();  // (FSR: the main camera and its jitter: runtime/hle/camera_jitter.c)
     { void fs_commit_guard_init(void); fs_commit_guard_init(); }  // (save commits wait for other threads' writes: runtime/services/fs.c)
+    rendersize_init();  // (the 3D picture's size changed while the game runs: runtime/hle/rendersize.c)
     mousecam_init();  // (mouse look on the hunt camera's angles: runtime/hle/mousecam.c)
     itembar_init();  // (the mouse wheel on the item bar: runtime/hle/itembar.c)
     { void menuptr_init(void); menuptr_init(); }  // (the mouse in the pause menu: runtime/hle/menuptr.c)

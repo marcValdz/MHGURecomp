@@ -26,6 +26,7 @@
 #include "fsr.h"
 #include "hdr.h"
 #include "fsr4.h"
+#include "../../hle/rendersize.h"
 #include "vk.h"
 #include "vk_driver.h"
 #ifdef __ANDROID__
@@ -1223,8 +1224,9 @@ bool vk_save_png(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h) 
 }
 
 // ================================================================== presentation (nvnQueuePresentTexture)
-void vk_present_draw(VkCommandBuffer cb, TexBackend *b, float vx, float vy, float vw, float vh);  // (exec.c)
-void vk_present_draw_hdr(VkCommandBuffer cb, VkRenderPass rp, TexBackend *b, float vx, float vy, float vw, float vh);
+void vk_present_draw(VkCommandBuffer cb, TexBackend *b, float vx, float vy, float vw, float vh, float cu, float cv);  // (exec.c)
+void vk_present_draw_hdr(VkCommandBuffer cb, VkRenderPass rp, TexBackend *b, float vx, float vy, float vw, float vh, float cu,
+                         float cv);
 
 static uint64_t g_frames;
 uint64_t vk_frame_counter(void) { return g_frames; }
@@ -1255,6 +1257,7 @@ void backend_present(NvnTexture *t) {
     vi_apply_framerate();
     vk_lock();
     if (vk_hdr_tracking()) vk_hdr_present(t);  // (HDR: learns the frame's full-screen image, hdr.c)
+    NvnTexture *game = t;
     t = vk_fsr_present(t);  // FSR: its output-size picture with the HUD; SMAA S2x / T2x start and stop here (fsr.c)
     TexBackend *b = vk_tex(t, true);
     b->presented = true;
@@ -1272,7 +1275,10 @@ void backend_present(NvnTexture *t) {
     if (force_compose < 0) force_compose = getenv("MHGU_HDR_COMPOSE") && atoi(getenv("MHGU_HDR_COMPOSE"));
     bool direct = g_hdr_out && !force_compose && !overlay_busy() && !g_shot_request[0] && g_burst_left <= 0 &&
                   !shot_frame(g_frames + 1);
-    if (frame_begin(direct)) {
+    // (hle/rendersize.c) in the frames of a size switch the game presents a window texture it did not draw into (with
+    // FSR its picture is in FSR's stand-in, freed as FSR is made again): not shown, the window keeps the last picture
+    bool undrawn = rendersize_switching() && rendersize_window(game) && !vk_drawn_now(game);
+    if (!undrawn && frame_begin(direct)) {
         static int last_direct = -1, nlog;
         if (g_hdr_out && last_direct != (int)cur_frame.direct && nlog < 20) {
             nlog++;
@@ -1280,13 +1286,28 @@ void backend_present(NvnTexture *t) {
                                                              : "through the composition image (overlay or screenshot)");
         }
         last_direct = g_hdr_out ? cur_frame.direct : -1;
-        // the game's image, as large as fits with its aspect ratio, centred
-        double ww = g_vk.sc_extent.width, wh = g_vk.sc_extent.height, s = fmin(ww / t->width, wh / t->height);
-        double vw = t->width * s, vh = t->height * s;
+        // the game's image, as large as fits with its aspect ratio, centred; of a smaller 3D picture drawn into the
+        // start-up size's image (hle/rendersize.c) only the part drawn
+        float cu = 1.0f, cv = 1.0f;
+        if (t == game) vk_drawn_part(t, &cu, &cv);
+        {   // (debug, MHGU_PRESENT_LOG) each change of the texture shown or the part of it
+            static int on = -1;
+            static NvnTexture *last;
+            static float lcu, lcv;
+            if (on < 0) on = getenv("MHGU_PRESENT_LOG") != NULL;
+            if (on && (t != last || cu != lcu || cv != lcv))
+                LOG("[present] frame %llu: %p %ux%u (format %#x)%s, part %.3f x %.3f\n", (unsigned long long)g_frames + 1,
+                    (void *)t, t->width, t->height, t->format, t == game ? "" : " (FSR stand-in)", cu, cv);
+            last = t, lcu = cu, lcv = cv;
+        }
+        double tw = t->width * cu, th = t->height * cv;
+        double ww = g_vk.sc_extent.width, wh = g_vk.sc_extent.height, s = fmin(ww / tw, wh / th);
+        double vw = tw * s, vh = th * s;
         if (cur_frame.direct) {
-            vk_present_draw_hdr(vk_cmd(), hdr_clear_pass, b, (float)((ww - vw) / 2), (float)((wh - vh) / 2), (float)vw, (float)vh);
+            vk_present_draw_hdr(vk_cmd(), hdr_clear_pass, b, (float)((ww - vw) / 2), (float)((wh - vh) / 2), (float)vw, (float)vh, cu,
+                                cv);
         } else {
-            vk_present_draw(vk_cmd(), b, (float)((ww - vw) / 2), (float)((wh - vh) / 2), (float)vw, (float)vh);
+            vk_present_draw(vk_cmd(), b, (float)((ww - vw) / 2), (float)((wh - vh) / 2), (float)vw, (float)vh, cu, cv);
             OverlayTarget ot = {g_vk.inst, g_vk.phys, g_vk.dev, g_vk.qfam, g_vk.queue, g_vk.pcache, sc_pass,
                                 g_vk.sc_extent.width, g_vk.sc_extent.height};
             overlay_draw(vk_cmd(), &ot);  // (Forge plugins' ImGui overlay, over the game: runtime/overlay.cpp)
@@ -1323,6 +1344,7 @@ void backend_present(NvnTexture *t) {
     // [Upscaler] FSR as saved now, from the next frame on (fsr.c; after this frame's present, which may show its
     // stand-in), and MSAA with it (off while FSR is on, back when it is turned off)
     vk_fsr_follow();
+    rendersize_follow();  // (a size other than the start-up one wanted: the render system's step hooked)
     msaa_follow();
     {   // (debug) MHGU_CONTROL "dump": the next whole frame's passes (exec.c dump_pass)
         extern volatile int g_dump_active, g_dump_request;
