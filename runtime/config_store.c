@@ -19,7 +19,9 @@
 static Config saved, startup;
 // (saves come from the settings menu and from the game's own windows: runtime/hle/hubak.c, on the game's thread)
 static SDL_SpinLock saved_lock, save_lock;
-static bool have_saved, runtime_ready, runtime_fsr;
+// (runtime_fsr4: the device was made for FSR 4, which is every device made with FSR on and an FSR method; runtime_sgsr2:
+// the game started with SGSR 2)
+static bool have_saved, runtime_ready, runtime_fsr, runtime_fsr4, runtime_sgsr2;
 static SDL_AtomicInt window_focused = {1};
 // [Display]
 static SDL_AtomicInt live_fov;
@@ -32,7 +34,7 @@ static SDL_AtomicInt live_aa;
 // [Upscaler]
 static SDL_AtomicInt live_fsr_sharpness;
 static SDL_AtomicInt live_fsr_reactive;
-static SDL_AtomicInt live_fsr_objmotion, live_fsr_animsurf;
+static SDL_AtomicInt live_fsr_objmotion, live_fsr_animsurf, live_upscaler_method;
 // [Graphics]
 static SDL_AtomicInt live_draw = {0x3f800000};
 static SDL_AtomicInt live_smooth;
@@ -197,6 +199,7 @@ static void publish_live(const Config *c, bool all) {
     }
     if (all || c->fsr_objmotion != saved.fsr_objmotion) SDL_SetAtomicInt(&live_fsr_objmotion, c->fsr_objmotion);
     if (all || c->fsr_animsurf != saved.fsr_animsurf) SDL_SetAtomicInt(&live_fsr_animsurf, c->fsr_animsurf);
+    if (all || c->upscaler_method != saved.upscaler_method) SDL_SetAtomicInt(&live_upscaler_method, c->upscaler_method);
     for (int i = 0; i < BINDS; i++)
         for (int k = 0; k < BIND_KEYS; k++)
             if (all || c->binds[i][k] != saved.binds[i][k]) SDL_SetAtomicInt(&live_binds[i][k], c->binds[i][k]);
@@ -281,6 +284,8 @@ void config_store_loaded(const Config *c) {
 }
 void config_runtime_init(const Config *effective) {
     startup = saved; runtime_ready = true; runtime_fsr = effective->fsr != 0;
+    runtime_sgsr2 = runtime_fsr && effective->upscaler_method == UPSCALER_SGSR2;
+    runtime_fsr4 = runtime_fsr && !runtime_sgsr2;
     publish_live(effective, true);
     const char *override = getenv("MHGU_FRAMERATE");
     if (override && *override) {
@@ -392,6 +397,7 @@ float config_live_hp_village(void) {
 void config_live_display(int *mode, int *width, int *height) {
     *mode = SDL_GetAtomicInt(&live_disp_mode), *width = SDL_GetAtomicInt(&live_disp_w), *height = SDL_GetAtomicInt(&live_disp_h);
 }
+int config_live_upscaler_method(void) { return SDL_GetAtomicInt(&live_upscaler_method); }
 int config_live_discord(void) { return SDL_GetAtomicInt(&live_discord); }
 int config_live_discord_hunter(void) { return SDL_GetAtomicInt(&live_discord_hunter); }
 int config_live_share_urgent(void) { return SDL_GetAtomicInt(&live_share_urgent); }
@@ -440,8 +446,22 @@ bool config_title_back_exit(void) { return SDL_GetAtomicInt(&title_back_exit) !=
 int config_show_battery(void) { return SDL_GetAtomicInt(&show_battery); }
 int config_show_temperature(void) { return SDL_GetAtomicInt(&show_temperature); }
 bool config_show_fps(void) { return SDL_GetAtomicInt(&show_fps) != 0; }
+// FSR 4 needs Vulkan 1.3 and its device extensions, which every device made with FSR on gets if the GPU has them (nvn/vulkan/
+// device.c; a driver that refuses them gets a device without, FSR 3.1 and the fallback note). So switching between FSR 3.1,
+// FSR 4 and FSR 4 Lite is live (nvn/vulkan/fsr.c fsr_live_options); only a game that started with FSR off, or with SGSR 2,
+// has no such device.
+bool config_fsr4_needs_restart(const Config *c) {
+    return runtime_ready && !runtime_fsr4 && c->fsr && c->upscaler_method >= UPSCALER_FSR4_LITE;
+}
+// [Upscaler] Method as chosen takes a restart: FSR 4 without its device, or SGSR 2 to or from another one while FSR runs (it
+// is set up when FSR starts, nvn/vulkan/fsr.c vk_fsr_init).
+bool config_method_needs_restart(const Config *c) {
+    if (config_fsr4_needs_restart(c)) return true;
+    return runtime_ready && runtime_fsr && c->fsr && (c->upscaler_method == UPSCALER_SGSR2) != runtime_sgsr2;
+}
 bool config_restart_required(const Config *c) {
     if (!runtime_ready) return false;
+    if (config_method_needs_restart(c)) return true;
     for (int i = 0; i < g_nsettings; i++) {
         const ConfigSetting *s = &g_settings[i];
         if (s->restart && (!config_valid(s, c) || !config_equal(s, c, &startup))) return true;

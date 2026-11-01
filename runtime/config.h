@@ -376,6 +376,7 @@ int config_live_bonus_content(void);    // [Bonus Content] BonusContent: each ti
 void config_live_display(int *mode, int *width, int *height);  // [Display] Mode, Resolution (0x0: the desktop's) (ui.c)
 int config_live_fsr_objmotion(void);    // [Upscaler] ObjectMotion, switched between FSR frames (nvn/vulkan/fsr.c)
 int config_live_fsr_animsurf(void);     // [Upscaler] AnimSurf, switched between FSR frames (nvn/vulkan/fsr.c)
+int config_live_upscaler_method(void);  // [Upscaler] Method: UPSCALER_*, FSR 3.1 / FSR 4 switched between FSR frames (nvn/vulkan/fsr.c)
 int config_live_discord(void);         // [Discord] RichPresence
 int config_live_discord_hunter(void);  // [Discord] ShowHunter
 int config_live_share_urgent(void);    // [Multiplayer] ShareUrgentCredit
@@ -387,6 +388,8 @@ bool config_restart_required(const Config *draft); // Raw cold fields vs this pr
 // it put back when the menu closes without saving them (config_preview_end; nothing to do after a save).
 void config_preview(const Config *draft);
 void config_preview_end(void);
+bool config_fsr4_needs_restart(const Config *draft);  // FSR 4 wanted, but the game started without it (config_store.c)
+bool config_method_needs_restart(const Config *draft);  // that, or SGSR 2 to or from another method while FSR runs
 float config_audio_gain(void);  // atomic, safe on audio threads; 0 while muted in the background
 int config_audio_output(void);  // [Audio] Output as saved (AUDIO_OUT_*), atomic: the audio thread reopens the device
 void config_audio_device(char *name, size_t size);  // [Audio] Device as saved ("" the default), for the audio threads

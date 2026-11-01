@@ -2897,7 +2897,8 @@ std::vector<Row> main_rows() {
         if (c.fsr && !c.hdr) {
             add_choice(r, "fsr.method", tr("Upscaler method"), c.upscaler_method, {tr("FSR 3.1"), tr("SGSR 2"), tr("FSR 4 Lite"), tr("FSR 4")},
                        [](int v) { s.draft.upscaler_method = v; }, ini("Method"));
-            if (g_fsr4_fallback && c.upscaler_method >= UPSCALER_FSR4_LITE && g_config.fsr && g_config.upscaler_method >= UPSCALER_FSR4_LITE) {
+            if (config_method_needs_restart(&c)) r.back().cold = true;  // (FSR 4 without its device, or SGSR 2 to / from another one)
+            else if (g_fsr4_fallback && c.upscaler_method >= UPSCALER_FSR4_LITE && g_config.fsr) {
                 r.back().value += std::string(" (") + tr("FSR 3.1 in use") + ")";  // (fsr4.c: FSR 4 didn't start)
                 r.back().warn = true;
                 r.back().help = tr(g_fsr4_fallback);

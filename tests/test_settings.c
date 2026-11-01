@@ -249,7 +249,7 @@ int main(int argc, char **argv) {
     free(text);
     g_config=initial;config_load();Config fsr_saved=config_editable();
     assert(fsr_saved.fsr && fsr_saved.fsr_quality==FSR_BALANCED && fsr_saved.upscaler_method==UPSCALER_SGSR2);
-    assert(config_restart_key("Method"));
+    assert(!config_restart_key("Method"));  // (live among FSR 3.1, FSR 4 Lite and FSR 4; SGSR 2 to or from another one: below)
     assert(fabsf(fsr_saved.fsr_sharpness-.65f)<.001f && fabsf(fsr_saved.fsr_reactive-.35f)<.001f);
     assert(!fsr_saved.fsr_objmotion && !fsr_saved.fsr_animsurf);
     assert(config_live_msaa()==1 && config_live_fxaa()==0);
@@ -266,6 +266,20 @@ int main(int argc, char **argv) {
     assert(config_save(&fsr_saved,error,sizeof error) && !config_restart_required(&fsr_saved));
     assert(config_live_fsr_objmotion() && config_live_fsr_animsurf());
     assert(!config_restart_key("ObjectMotion") && !config_restart_key("AnimSurf"));
+    fsr_saved.upscaler_method=UPSCALER_FSR3;  // Method: SGSR 2 (running) to another one is a restart
+    assert(config_save(&fsr_saved,error,sizeof error) && config_restart_required(&fsr_saved));
+    g_config=initial;config_load();fsr_saved=config_editable();  // Started with FSR on and FSR 3.1: the device has FSR 4's setup, so FSR 4 is live
+    Config with4=fsr_saved;with4.upscaler_method=UPSCALER_FSR4;
+    assert(fsr_saved.fsr && !config_fsr4_needs_restart(&with4) && !config_restart_required(&with4) && !config_restart_required(&fsr_saved));
+    fsr_saved.upscaler_method=UPSCALER_FSR4_LITE;  // (switched at the next FSR frame; FSR 4 is started the first time it is wanted)
+    assert(config_save(&fsr_saved,error,sizeof error) && !config_restart_required(&fsr_saved) && config_live_upscaler_method()==UPSCALER_FSR4_LITE);
+    fsr_saved.upscaler_method=UPSCALER_FSR3;
+    assert(config_save(&fsr_saved,error,sizeof error) && !config_restart_required(&fsr_saved) && config_live_upscaler_method()==UPSCALER_FSR3);
+    Config to_sgsr2=fsr_saved;to_sgsr2.upscaler_method=UPSCALER_SGSR2;  // (and to SGSR 2)
+    assert(config_method_needs_restart(&to_sgsr2) && config_restart_required(&to_sgsr2));
+    Config fsr_off=fsr_saved;fsr_off.fsr=0;config_runtime_init(&fsr_off);  // Started with FSR off: no such device, so FSR 4 is a restart
+    assert(config_fsr4_needs_restart(&with4) && config_restart_required(&with4));
+    config_runtime_init(&fsr_saved);
     bad=fsr_saved;bad.upscaler_method=7;assert(!config_save(&bad,error,sizeof error));
     bad=fsr_saved;bad.fsr_quality=5;assert(!config_save(&bad,error,sizeof error));
     {Config t=fsr_saved;char v[16];const ConfigSetting *um=config_setting("Method");

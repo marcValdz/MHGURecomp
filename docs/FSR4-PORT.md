@@ -179,7 +179,11 @@ shimmer on static detail; the standing frames flicker like FSR 3.1's).
 - The loader and upscaler DLLs are trusted code loaded from beside the exe (the build puts AMD's, checked by SHA-256, there):
   do not put a copy there you do not trust.
 - FSR 4 on the AMD driver recreates its network (pipelines) when the ratio changes; the context is created once so
-  this port never does. Changing Method / FSRQuality needs a restart (as FSR 3.1's quality already did).
+  this port never does. Changing FSRQuality needs a restart (as FSR 3.1's quality already did); the Method switches
+  between frames among FSR 3.1, FSR 4 Lite and FSR 4 (fsr.c `fsr_live_options`) in a game that started with FSR on and one
+  of them: its device gets Vulkan 1.3 and FSR 4's extensions when the GPU has them (device.c; a driver that refuses them
+  gets a device without and FSR 3.1). A game that started with FSR off needs a restart for FSR 4, and SGSR 2 to or from
+  another method is always a restart.
 - The colour input is gamma-encoded LDR: FSR 4 was designed for that as well as HDR; `MHGU_FSR4_LINEAR=1` compares.
 - The FSR 4 GPU cost in the table includes the shared prep / finish passes (~0.5 ms at 720p), measured with the
   renderer's gpuprof, not with the provider's own timestamps.
