@@ -148,7 +148,8 @@ use this policy: B on the Main Menu opens the Exit question through
 [Upscaler] fields: FSR, method (FSR 3.1 / SGSR 2 / FSR 4), quality, sharpness, object motion, reactive mask and
 animated surfaces. They persist without removing INI comments/aliases,
 participate in draft equality, dirty guards and section reset.
-Sharpness and reactive mask apply at Save (each FSR frame reads them, fsr.c run_fsr); the others are marked
+Sharpness and reactive mask apply at Save (each FSR frame reads them, fsr.c run_fsr), object motion and animated
+surfaces at the next frame (fsr.c fsr_live_options makes or frees what they need); the others are marked
 restart-only. FSR 4 retains upstream's provider/fallback rules; selecting it does not install a driver or loader.
 
 Active FSR keeps live MSAA at 1 and FXAA off, including after saving other
