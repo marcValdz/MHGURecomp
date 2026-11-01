@@ -111,7 +111,7 @@ class SettingsLocaleTest(unittest.TestCase):
         # nor is a C linkage specification (extern "C" ...)
         source = re.sub(r'\bextern\s+"C"', '', source)
         unchanged = {"English", "Español", "中文", "한국어", "Chinese", "Korean", "Xbox", "Switch", "PlayStation",
-                     "FSR", "MSAA", "FXAA", "SMAA", "SMAA S2x", "2x (SMAA S2x)", "SMAA T2x", "SMAA 4x", "2x (SMAA 4x)", "Discord", "Settings##main", "Settings##dropdown", "Settings##bind",
+                     "FSR", "MSAA", "FXAA", "CMAA2", "SMAA", "SMAA S2x", "2x (SMAA S2x)", "SMAA T2x", "SMAA 4x", "2x (SMAA 4x)", "Discord", "Settings##main", "Settings##dropdown", "Settings##bind",
                      "A", "B", "X", "Y", "L", "R", "ZL", "ZR",
                      "Default: ",
                      "MHGU Player"}  # (a language's own name, the Switch buttons' keybinds, a help line's prefix, the room name others see)

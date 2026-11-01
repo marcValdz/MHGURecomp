@@ -271,6 +271,9 @@ RTFLAGS  += -I$(FSR)/include
 SGSR2    := third_party/sgsr2
 SGSR2_GLSL := $(SGSR2)/glsl
 .DEFAULT_GOAL := all
+# CMAA2 (runtime/nvn/vulkan/cmaa2.c): third_party/cmaa2/CMAA2.hlsl, embedded with .incbin, compiled from the HLSL at run
+# time; Apache-2.0, from github.com/GameTechDev/CMAA2 with two changes for glslang (marked at its top).
+$(O)/rt/nvn/vulkan/cmaa2.o: third_party/cmaa2/CMAA2.hlsl
 # SMAA (runtime/nvn/vulkan/smaa.c): third_party/smaa = SMAA.hlsl, embedded with .incbin (a path relative to the
 # directory make runs in), and its area / search textures as C arrays; MIT, unchanged from github.com/iryoku/smaa.
 $(O)/rt/nvn/vulkan/smaa.o: third_party/smaa/SMAA.hlsl third_party/smaa/Textures/AreaTex.h third_party/smaa/Textures/SearchTex.h
