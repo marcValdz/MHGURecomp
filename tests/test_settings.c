@@ -159,11 +159,12 @@ int main(int argc, char **argv) {
     assert(!config_restart_key("FOV"));
     assert(!config_restart_key("MSAA") && !config_restart_key("VSync") && !config_restart_key("FaceButtons"));
     // The size rows are live, a larger 3D picture than at start-up too (hle/rendersize.c)
-    const char *const sizes[] = {"Mode", "Resolution", "RenderResolution", "AspectRatio", "FSR", "FSRQuality"};
+    const char *const sizes[] = {"Mode", "Resolution", "RenderResolution", "AspectRatio", "UIAnchor", "FSR", "FSRQuality"};
     for (size_t i = 0; i < sizeof sizes / sizeof *sizes; i++) assert(!config_restart_key(sizes[i]));
     Config d = loaded;
     d.display_mode = loaded.display_mode == DISPLAY_WINDOWED ? DISPLAY_BORDERLESS : DISPLAY_WINDOWED;
     d.width = 2560; d.height = 1440;
+    d.ui_anchor = loaded.ui_anchor == UI_EDGES ? UI_CENTER : UI_EDGES;
     d.render_w = 3840; d.render_h = 1646; d.fsr_quality = FSR_QUALITY;  // (larger than the start-up 1920x822)
     assert(!config_restart_required(&d));
     config_sizes_live(false);  // (the game's render system not as expected: hle/rendersize.c) the render size at a restart
