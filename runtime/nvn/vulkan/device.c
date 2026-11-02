@@ -325,6 +325,7 @@ static void create_device(void) {
         g_vk.no_mirror_clamp = !has_ext(ep, ne, VK_KHR_SAMPLER_MIRROR_CLAMP_TO_EDGE_EXTENSION_NAME);
         if (!g_vk.no_mirror_clamp) ext[n_ext++] = VK_KHR_SAMPLER_MIRROR_CLAMP_TO_EDGE_EXTENSION_NAME;
     }
+    uint32_t n_ext_base = n_ext;  // (what the device gets without FSR 4's extensions)
     bool fsr4 = g_config.fsr && g_config.upscaler_method == UPSCALER_FSR4 && vk_fsr4_device_exts(ep, ne, ext, &n_ext);  // FSR 4: its extensions
     free(ep);
 
@@ -425,7 +426,6 @@ static void create_device(void) {
         bool fp16_off = getenv("MHGU_FSR_FP16") && !atoi(getenv("MHGU_FSR_FP16"));
         f12.shaderFloat16 = b->shaderInt16 = g_vk.fsr_fp16 = f12_have.shaderFloat16 && h->shaderInt16 && !fp16_off;
     }
-    if (fsr4) vk_fsr4_device_features(&f11, &f12, b);  // FSR 4: cooperative matrix, float8... (only when asked for)
     if (!h->shaderInt64)
         LOG(maxwell_no_int64 ? "[vk] no shaderInt64: shaders in 32-bit integers\n"
                              : "[vk] warning: no shaderInt64 (64-bit address math in shaders)\n");
@@ -454,12 +454,24 @@ static void create_device(void) {
             rb2 && ri2 ? "buffers and images" : rb2 ? "buffers" : ri2 ? "images" : "not used",
             maxwell_no_int64 ? "shaders in 32-bit integers" : "64-bit integers in shaders as the GPU offers");
     }
+    VkPhysicalDeviceVulkan11Features f11_base = f11;  // (the features the device gets without FSR 4's)
+    VkPhysicalDeviceVulkan12Features f12_base = f12;
+    VkPhysicalDeviceFeatures b_base = *b;
+    if (fsr4) vk_fsr4_device_features(&f11, &f12, b);  // FSR 4: cooperative matrix, float8... (only when asked for)
     float prio = 1.0f;
     VkDeviceQueueCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = g_vk.qfam,
                                   .queueCount = 1, .pQueuePriorities = &prio};
     VkDeviceCreateInfo di = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = &f, .queueCreateInfoCount = 1,
                              .pQueueCreateInfos = &qi, .enabledExtensionCount = n_ext, .ppEnabledExtensionNames = ext};
-    VK_CHECK(vkCreateDevice(g_vk.phys, &di, NULL, &g_vk.dev));
+    VkResult dr = vkCreateDevice(g_vk.phys, &di, NULL, &g_vk.dev);
+    if (dr != VK_SUCCESS && fsr4) {  // a driver can refuse what FSR 4 asked for even though it listed it: make the device again without
+        LOG("[vk] vkCreateDevice failed (%d) with FSR 4's extensions and features: trying again without them (FSR 3.1 runs)\n", dr);
+        vk_fsr4_device_failed();
+        n_ext = n_ext_base, f11 = f11_base, f12 = f12_base, *b = b_base;
+        di.enabledExtensionCount = n_ext;
+        dr = vkCreateDevice(g_vk.phys, &di, NULL, &g_vk.dev);
+    }
+    VK_CHECK(dr);
 #ifdef VK_NO_PROTOTYPES
     vk_globals_resolve_device(g_vk.dev);
 #endif

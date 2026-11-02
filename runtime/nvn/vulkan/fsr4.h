@@ -27,6 +27,8 @@ bool vk_fsr4_device_exts(const VkExtensionProperties *ep, uint32_t n, const char
 bool vk_fsr4_device_features(VkPhysicalDeviceVulkan11Features *f11, VkPhysicalDeviceVulkan12Features *f12,
                              VkPhysicalDeviceFeatures *f);
 
+void vk_fsr4_device_failed(void);  // device.c: vkCreateDevice refused the above: FSR 4 is off (FSR 3.1), the device is made again without them
+
 bool vk_fsr4_init(void);    // fsr.c vk_fsr_init, device exists: load the driver provider, check the device. false: FSR 3.1
 bool vk_fsr4_ready(void);   // FSR 4 loaded and has not failed (yet)
 const char *vk_fsr4_name(void);  // "FSR 4.1.2"

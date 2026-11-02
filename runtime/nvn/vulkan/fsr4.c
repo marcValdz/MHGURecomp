@@ -24,6 +24,7 @@
 
 bool vk_fsr4_device_exts(const VkExtensionProperties *ep, uint32_t n, const char **ext, uint32_t *n_ext) { (void)ep, (void)n, (void)ext, (void)n_ext; return false; }
 bool vk_fsr4_device_features(VkPhysicalDeviceVulkan11Features *f11, VkPhysicalDeviceVulkan12Features *f12, VkPhysicalDeviceFeatures *f) { (void)f11, (void)f12, (void)f; return false; }
+void vk_fsr4_device_failed(void) {}
 bool vk_fsr4_init(void) { LOG("[fsr4] FSR 4 is Windows only: FSR 3.1 is used\n"); g_fsr4_fallback = NO_FSR4_START; return false; }
 bool vk_fsr4_ready(void) { return false; }
 const char *vk_fsr4_name(void) { return "FSR 4"; }
@@ -224,6 +225,11 @@ bool vk_fsr4_init(void) {
     linear_in = getenv("MHGU_FSR4_LINEAR") != NULL;
     loaded = true;
     return true;
+}
+
+void vk_fsr4_device_failed(void) {
+    extensions_ok = false;
+    g_fsr4_fallback = NO_FSR4_GPU;
 }
 
 bool vk_fsr4_ready(void) { return loaded && !failed; }
