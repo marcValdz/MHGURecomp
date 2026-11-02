@@ -294,9 +294,11 @@ Every setting is also in `mhgurecomp.ini`, with a comment above each one that ex
   any FXAA / SMAA: SMAA 1x in place of any FXAA / SMAAS2x: SMAA over MSAA 2x, each sample through SMAA, MSAA set to 2x
   while it is on / SMAAT2x: SMAA with the camera jittered and the last two frames combined along their motion /
   SMAA4x: SMAAS2x and SMAAT2x together, MSAA set to 2x too; default FXAA)
-- `[Upscaler]`: `FSR` (Off / On, default Off), `Method` (FSR3 / SGSR2, default FSR3), `FSRQuality` (NativeAA /
+- `[Upscaler]`: `FSR` (Off / On, default Off), `Method` (FSR3 / SGSR2 / FSR4, default FSR3), `FSRQuality` (NativeAA /
   Quality / Balanced / Performance / UltraPerformance), `Sharpness`. The upscaler replaces MSAA and FXAA while it
-  is on. SGSR 2 is Qualcomm's mobile upscaler for Adreno GPUs. Details: `docs/FSR-PORT.md`, `docs/SGSR2-PORT.md`
+  is on. SGSR 2 is Qualcomm's mobile upscaler for Adreno GPUs. FSR4 needs an AMD RDNA 4 GPU and its driver, and an exe
+  built with `make FSR4_DRIVER_PATCH=1`; it falls back to FSR 3.1. Details: `docs/FSR-PORT.md`, `docs/SGSR2-PORT.md`,
+  `docs/FSR4-PORT.md`
 - `[Graphics]`: `DrawDistance` (how far away people in the villages and the Hubs are still drawn: 1 = the game's,
   2 = twice as far, 0.5 = half, 0 = no limit; up to 10)
 - `[HDR]`: `HDR` (Off / On, default Off: native HDR10 or scRGB output on an HDR display, a port of the RenoDX HDR mod

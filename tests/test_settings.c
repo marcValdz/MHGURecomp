@@ -263,6 +263,8 @@ int main(int argc, char **argv) {
     assert(!config_restart_key("Sharpness") && !config_restart_key("Reactive"));
     bad=fsr_saved;bad.upscaler_method=7;assert(!config_save(&bad,error,sizeof error));
     bad=fsr_saved;bad.fsr_quality=5;assert(!config_save(&bad,error,sizeof error));
+    {Config t=fsr_saved;char v[16];const ConfigSetting *um=config_setting("Method");
+     assert(config_parse(um,"4",&t) && t.upscaler_method==UPSCALER_FSR4);config_format(um,&t,v,sizeof v);assert(!strcmp(v,"FSR4"));}
     bad=fsr_saved;bad.fsr_sharpness=NAN;assert(!config_save(&bad,error,sizeof error));
     bad=fsr_saved;bad.fsr_reactive=1.1f;assert(!config_save(&bad,error,sizeof error));
     bad=fsr_saved;bad.fsr_objmotion=2;assert(!config_save(&bad,error,sizeof error));

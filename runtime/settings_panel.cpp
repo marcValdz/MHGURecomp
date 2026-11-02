@@ -2243,6 +2243,7 @@ void reset_section() {
         break;
     case 1:
         c.fsr = f.fsr;
+        c.upscaler_method = f.upscaler_method;
         c.fsr_quality = f.fsr_quality;
         c.fsr_sharpness = f.fsr_sharpness;
         c.fsr_objmotion = f.fsr_objmotion;
@@ -2894,8 +2895,13 @@ std::vector<Row> main_rows() {
             r.back().value = tr("Off (HDR)");
         }
         if (c.fsr && !c.hdr) {
-            add_choice(r, "fsr.method", tr("Upscaler method"), c.upscaler_method, {tr("FSR 3.1"), tr("SGSR 2")},
+            add_choice(r, "fsr.method", tr("Upscaler method"), c.upscaler_method, {tr("FSR 3.1"), tr("SGSR 2"), tr("FSR 4")},
                        [](int v) { s.draft.upscaler_method = v; }, ini("Method"));
+            if (g_fsr4_fallback && c.upscaler_method == UPSCALER_FSR4 && g_config.fsr && g_config.upscaler_method == UPSCALER_FSR4) {
+                r.back().value += std::string(" (") + tr("FSR 3.1 in use") + ")";  // (fsr4.c: FSR 4 didn't start)
+                r.back().warn = true;
+                r.back().help = tr(g_fsr4_fallback);
+            }
             add_choice(
                 r, "fsr.quality", "FSR quality", c.fsr_quality,
                 {tr("Native AA"), tr("Quality"), tr("Balanced"), tr("Performance"), tr("Ultra performance")},

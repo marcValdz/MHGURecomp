@@ -53,6 +53,7 @@
 #include "../../camera_jitter.h"
 #include "../../kernel.h"
 #include "fsr.h"
+#include "fsr4.h"
 #include "shaders.h"
 #include "sgsr2.h"
 
@@ -1074,7 +1075,7 @@ static bool menu_2d;
 static uint32_t menu_2d_scene, menu_models, menu_models_late, menu_cams, menu_cams_late;
 static uint64_t last_dispatch_ns, frame_id;
 // per-second log (MHGU_FSR_LOG)
-static uint32_t n_fsr, n_scaled, n_none, n_match, n_nomatch, n_reset, lag_hist[4], n_objv_frames, n_react_frames;
+static uint32_t n_fsr4, n_fsr, n_scaled, n_none, n_match, n_nomatch, n_reset, lag_hist[4], n_objv_frames, n_react_frames;
 static uint64_t log_t0;
 static char why_last[128];
 
@@ -1521,9 +1522,12 @@ static bool frame_vectors(VkCommandBuffer cb, TexBackend *hb, TexBackend *db, Nv
 }
 
 // prep + FSR: H -> H'. false: not done (H' untouched).
+static bool use_fsr4;  // [Upscaler] Method = FSR4 and the driver's FSR 4 started (fsr4.c); false after it fails: FSR 3.1
+
 static bool run_fsr(NvnTexture *h, NvnTexture *hs, NvnTexture *depth, NvnTexture *mask, const CamRecord *cam) {
     bool sgsr2 = g_config.upscaler_method == UPSCALER_SGSR2;
-    if (!sgsr2 && !ctx_make()) return false;  // SGSR 2 needs no FFX context (and no FFX device capabilities)
+    if (use_fsr4 && !vk_fsr4_ready()) use_fsr4 = false;  // (it failed: fsr4.c logged why)
+    if (!sgsr2 && !use_fsr4 && !ctx_make()) return false;  // SGSR 2 needs no FFX context (and no FFX device capabilities)
     TexBackend *hb = vk_tex(h, true), *db = vk_tex(depth, true), *ob = hs->backend;
     if (hb->width != rw || hb->height != rh || db->width != rw || db->height != rh) {
         static int nlog;
@@ -1553,7 +1557,8 @@ static bool run_fsr(NvnTexture *h, NvnTexture *hs, NvnTexture *depth, NvnTexture
         for (int i = 0; i < 16; i++) diff += (float)fabs(vc[i] - vp[i]);
         if (diff >= 1e-5f) same_camera = false;  // (Qualcomm's sample: the sum of |VP - prevVP|)
     }
-    // 2. the upscaler: Qualcomm's SGSR 2 or AMD's FSR 3.1, into the same output stand-in
+    // 2. the upscaler: Qualcomm's SGSR 2, AMD's FSR 4 or FSR 3.1, into the same output stand-in
+    bool reset_in = reset;
     if (sgsr2) {
         if (!vk_sgsr2_dispatch(cb, hb, db, &img_vel, ob, v.push, cam, objv, same_camera, reset)) {
             static int nlog;
@@ -1566,6 +1571,25 @@ static bool run_fsr(NvnTexture *h, NvnTexture *hs, NvnTexture *depth, NvnTexture
         if (dt < 1.0f) dt = 1.0f;
         if (dt > 100.0f) dt = 100.0f;
         last_dispatch_ns = now;
+        if (use_fsr4) {  // FSR 4: the same inputs, recorded by the driver's provider
+            float n = cam->near, f = cam->far;
+            if (!(n > 0.0f) || !(f > n)) n = 8.0f, f = 50000.0f;
+            Fsr4Dispatch d4 = {.cb = cb, .color = {hb->image, hb->format, hb->width, hb->height},
+                               .depth = {img_depth.image, img_depth.format, img_depth.width, img_depth.height},
+                               .motion = {img_mvf.image, img_mvf.format, img_mvf.width, img_mvf.height},
+                               .output = {ob->image, ob->format, ob->width, ob->height},
+                               .jitter = {cam->jitter[0], cam->jitter[1]}, .render = {rw, rh}, .out = {ow, oh}, .frame_ms = dt,
+                               .cam_near = n, .cam_far = f, .fovy = cam->fovy > 0.05f && cam->fovy < 3.0f ? cam->fovy : 1.0f,
+                               .view_to_meters = 0.01f, .sharpness = sharpness, .sharpen = sharpness > 0.0f, .reset = reset};
+            if (react) d4.reactive = (Fsr4Image){img_react.image, img_react.format, img_react.width, img_react.height};
+            if (vk_fsr4_dispatch(&d4)) {
+                n_fsr4++;
+                goto dispatched;
+            }
+            use_fsr4 = false;  // failed (logged): FSR 3.1 for this frame, with a fresh history
+            reset = true;
+            if (!ctx_make()) return false;
+        }
         FfxVkPortableUpscaleDispatchInfo di = {.structSize = sizeof di, .commandBuffer = cb};
         di.color = ffx_image(hb, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
                                      VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
@@ -1609,11 +1633,12 @@ static bool run_fsr(NvnTexture *h, NvnTexture *hs, NvnTexture *depth, NvnTexture
             if (nlog++ < 20) LOG("[fsr] dispatch failed: %d\n", r);
             return false;
         }
+    dispatched:
         vk_full_barrier(cb);
     }
     if (anim) anim_bypass(cb, hb, ob, cam->jitter);  // (animated surfaces: the current input there)
     prev_store(cb, hb);
-    if (reset) n_reset++;
+    if (reset || reset_in) n_reset++;
     prev_cam = *cam;
     prev_fsr_present = g_present_count;
     return true;
@@ -1927,6 +1952,9 @@ NvnTexture *vk_fsr_present(NvnTexture *t) {
             "more %u), not %u | object motion %u frames, reactive %u | last HUD start: %s\n",
             n_fsr, n_scaled, n_none, n_reset, n_match, lag_hist[0], lag_hist[1], lag_hist[2], lag_hist[3], n_nomatch,
             n_objv_frames, n_react_frames, why_last);
+        LOG("[fsr] 1s: upscaler %s, FSR 4 frames %u\n",
+            use_fsr4 ? vk_fsr4_name() : g_config.upscaler_method == UPSCALER_SGSR2 ? "SGSR 2" : "FSR 3.1", n_fsr4);
+        n_fsr4 = 0;
         if (g_fsr_objvel && n_fsr) {
             uint32_t nstatic = 0;
             for (int i = 0; i < STAT_TAB; i++) nstatic += stat_tab[i].key && stat_tab[i].until > cap_frame;
@@ -2009,7 +2037,11 @@ void vk_fsr_init(void) {
     }
     g_fsr_on = g_temporal_on = true;
     camjit_set(false, rw, rh, 8);
+    if (g_config.upscaler_method == UPSCALER_FSR4) {
+        use_fsr4 = vk_fsr4_init();
+        LOG("[fsr] Method = FSR4: %s\n", use_fsr4 ? vk_fsr4_name() : "not available, FSR 3.1 is used");
+    }
     LOG("[fsr] on (%s): %ux%u -> %ux%u, sharpness %.2f, fp16 %d, object motion %s, reactive %.2f\n",
-        sgsr2 ? "SGSR 2" : "FSR 3.1", rw, rh, ow, oh, g_config.fsr_sharpness, g_vk.fsr_fp16,
+        sgsr2 ? "SGSR 2" : use_fsr4 ? vk_fsr4_name() : "FSR 3.1", rw, rh, ow, oh, g_config.fsr_sharpness, g_vk.fsr_fp16,
         g_fsr_objvel ? "on" : "off", g_config.fsr_reactive);
 }

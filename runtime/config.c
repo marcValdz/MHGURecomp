@@ -197,6 +197,7 @@ uint32_t g_ui_size[2] = {1280, 720};
 float g_ui_anchor_aspect = 16.0f / 9.0f;
 uint32_t g_fsr_output[2];
 float g_fsr_lod_bias;
+const char *g_fsr4_fallback;
 
 static const char DEFAULT_INI[] =
     "; MHGU Recomp settings. Delete this file to reset to default settings, the file is regenerated.\n"
@@ -254,7 +255,7 @@ static const char DEFAULT_INI[] =
     "FSR = Off\n"
     "\n"
     "; Temporal upscaler to use when FSR is On.\n"
-    "; FSR3 (AMD FSR 3.1), SGSR2 (Qualcomm Snapdragon GSR 2, the mobile 2-pass variant)\n"
+    "; FSR3 (AMD FSR 3.1), SGSR2 (Qualcomm Snapdragon GSR 2, the mobile 2-pass variant), FSR4 (AMD FSR 4)\n"
     "; Default: FSR3\n"
     "Method = FSR3\n"
     "\n"
@@ -1007,7 +1008,8 @@ const ConfigSetting g_settings[] = {
     {"Anti-aliasing", "AntiAliasing", SET_CHOICE, F(aa), 0, 0, 0, "FXAA,CMAA2,SMAA,SMAAS2x,SMAAT2x,SMAA4x", NULL, false,
      ERR_MISC},
     ON_OFF("Upscaler", "FSR", fsr, true),
-    {"Upscaler", "Method", SET_CHOICE, F(upscaler_method), 0, 0, 0, "FSR3|fsr|fsr3,SGSR2|sgsr2", NULL, true, ERR_UPSCALER},
+    {"Upscaler", "Method", SET_CHOICE, F(upscaler_method), 0, 0, 0, "FSR3|fsr|fsr3|fsr3.1|3,SGSR2|sgsr2,FSR4|4", NULL, true,
+     ERR_UPSCALER},
     {"Upscaler", "FSRQuality", SET_CHOICE, F(fsr_quality), 0, 0, 0,
      "NativeAA|native|aa,Quality,Balanced,Performance,UltraPerformance|ultraperf", NULL, true, ERR_FSR},
     {"Upscaler", "Sharpness", SET_FLOAT, F(fsr_sharpness), 0, 0.0f, 1.0f, NULL, NULL, false, ERR_FSR},
@@ -1728,8 +1730,8 @@ void config_load(void) {
         g_fsr_lod_bias = log2f((float)w / (float)g_fsr_output[0]);
         if ((e = getenv("MHGU_FSR_LODBIAS"))) g_fsr_lod_bias = strtof(e, NULL);
         LOG("[config] %s %s (x%.1f): the 3D picture at %dx%d, upscaled to %ux%u, sharpness %.2f, texture LOD bias "
-            "%.2f\n", g_config.upscaler_method == UPSCALER_SGSR2 ? "SGSR 2" : "FSR 3.1", names[g_config.fsr_quality], r, w, h,
-            g_fsr_output[0], g_fsr_output[1], g_config.fsr_sharpness, g_fsr_lod_bias);
+            "%.2f\n", g_config.upscaler_method == UPSCALER_SGSR2 ? "SGSR 2" : g_config.upscaler_method == UPSCALER_FSR4 ? "FSR 4 (3.1 if it cannot start)" : "FSR 3.1",
+            names[g_config.fsr_quality], r, w, h, g_fsr_output[0], g_fsr_output[1], g_config.fsr_sharpness, g_fsr_lod_bias);
     }
     // Resolution scaling: a 3D picture more than 1080 lines high (the Switch's docked picture) is rendered by the game
     // 1080 lines high, in the same shape (g_render_size: what its code, its cameras and its memory see), and the
