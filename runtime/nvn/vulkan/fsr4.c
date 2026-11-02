@@ -125,7 +125,7 @@ bool vk_fsr4_device_features(VkPhysicalDeviceVulkan11Features *f11, VkPhysicalDe
         g_fsr4_fallback = NO_FSR4_GPU;
         return false;
     }
-    if (use_cm) en_cm.cooperativeMatrix = en_cm.cooperativeMatrixRobustBufferAccess = cm.cooperativeMatrix ? VK_TRUE : VK_FALSE;
+    if (use_cm) en_cm.cooperativeMatrix = VK_TRUE, en_cm.cooperativeMatrixRobustBufferAccess = cm.cooperativeMatrixRobustBufferAccess;
     if (use_f8) en_f8.shaderFloat8 = VK_TRUE, en_f8.shaderFloat8CooperativeMatrix = f8.shaderFloat8CooperativeMatrix;
     if (use_dp) en_dp.shaderIntegerDotProduct = VK_TRUE;
     en_s2.synchronization2 = VK_TRUE;
