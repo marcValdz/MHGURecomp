@@ -14,7 +14,7 @@
 enum { FIELD_AS_IS, FIELD_SWAP, FIELD_BOX };
 
 // The quest prompts (the hunter's +0x32b4, 1..35) that are facilities, boxes and talking, done with the bottom
-// button; the others (gather, carve, fish, climb...) keep the right one. Seen: 5 the supply box, 9 the delivery box,
+// button; the others (gather, carve, fish, traps...) keep the right one. Seen: 5 the supply box, 9 the delivery box,
 // 8 the camp's Felyne, 17 the camp's bed, 14 a ballista, 16 a siege weapon's mount. By their HUD icon (not seen yet):
 // 33 the supply box's, and 12, 26-29, 31, 32, 34 the siege weapons' (16's).
 #define GAME_BOX_PROMPTS (1ull << 5 | 1ull << 8 | 1ull << 9 | 1ull << 12 | 1ull << 14 | 1ull << 16 | 1ull << 17 | \
