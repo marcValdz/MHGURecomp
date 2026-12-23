@@ -142,7 +142,7 @@ static bool slot_check(uint32_t S, int slot, int W, int H, bool fix) {
         if (!slot) note_written(L, 0, w, h);
         NvnTexture *t = HOST(NvnTexture, L + L_TEX + 0xc0u * (uint32_t)slot);
         if (t && (t->width != (uint32_t)w || t->height != (uint32_t)h)) {
-            backend_texture_destroyed(t);  // (deferred; its image is made again at the new size at its next use)
+            backend_texture_resized(t);  // (deferred; its image is made again at the new size at its next use)
             t->width = (uint32_t)w, t->height = (uint32_t)h;
         }
         uint32_t nk = LD32(L + L_NKIDS);
@@ -224,7 +224,7 @@ static void window_follow(int w, int h) {
     for (int i = 0; i < g_nvn_window->num; i++) {
         NvnTexture *t = window_tex(i);
         if (!t || (t->width == (uint32_t)w && t->height == (uint32_t)h)) continue;
-        backend_texture_destroyed(t);
+        backend_texture_resized(t);
         t->width = (uint32_t)w, t->height = (uint32_t)h;
     }
     LOG("[live] window textures %dx%d -> %dx%d (%.1f ms)\n", pw_, ph_, w, h, (plat_now_ns() - t0) / 1e6);

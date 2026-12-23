@@ -453,6 +453,27 @@ static TexBackend *tex_backend(NvnTexture *t) {
     return b;
 }
 
+// (under vk_lock) t's image and what was waiting to be uploaded into it
+static void drop_backend(NvnTexture *t) {
+    TexBackend *b = t->backend;
+    if (b) {
+        destroy_image(b);
+        free(b->pending_rgba);
+        for (int i = 0; i < b->npending_regions; i++) free(b->pending_regions[i].data);
+        free(b);
+    }
+    t->backend = NULL;
+}
+
+// The texture lives on at another size (hle/rendersize.c): its image is made again at its next use. The texture
+// pools' slots keep naming it, as a real pool's copy of the descriptor would: the game registered it once and
+// samples it through that slot from then on.
+void backend_texture_resized(NvnTexture *t) {
+    vk_lock();
+    drop_backend(t);
+    vk_unlock();
+}
+
 void backend_texture_destroyed(NvnTexture *t) {
     vk_lock();
     // The texture pools' slots still naming it are emptied: a real pool holds a copy of the descriptor, so the game may
@@ -471,14 +492,7 @@ void backend_texture_destroyed(NvnTexture *t) {
         logged = true;
         LOG("[tex] a texture finalized while in %d texture pool slot(s): emptied (logged once)\n", emptied);
     }
-    TexBackend *b = t->backend;
-    if (b) {
-        destroy_image(b);
-        free(b->pending_rgba);
-        for (int i = 0; i < b->npending_regions; i++) free(b->pending_regions[i].data);
-        free(b);
-    }
-    t->backend = NULL;
+    drop_backend(t);
     vk_unlock();
 }
 
