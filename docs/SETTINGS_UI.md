@@ -70,7 +70,9 @@ No settings operation saves game progress. Reset this section changes only the
 draft and requires a subsequent Save. A write failure preserves draft and file.
 
 Volume, FPS, FOV, draw distance, FXAA, MSAA, VSync, mouse sensitivity, face
-mapping, background input, combo window and confirmation policy apply as soon as
+mapping, background input, combo window, confirmation policy, anisotropic
+filtering, the text options, FSR sharpness and reactive strength, the mouse and
+stick tuning and the HDR tuning rows apply as soon as
 they change in the draft (quick apply: `config_preview`), without Save or a
 restart; in an open list of a setting's values the highlighted one (d-pad, keys,
 or the mouse moving over it) is live before it is chosen, and Cancel puts the
