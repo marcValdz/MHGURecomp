@@ -469,6 +469,11 @@ void ui_init(void) {
     // (Mode, or how the game was closed: windowed after F11 from full screen, or full screen after F11 from Windowed -
     // borderless then, as F11 does)
     if (win_full) set_fullscreen(true);
+    // ([Audio] MuteInBackground: a window that opens behind others never gets a focus-lost event)
+    if (!(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)) {
+        config_window_focus(false);
+        if (g_config.mute_in_background) LOG("[ui] the window opened in the background: sound muted\n");
+    }
 #endif
 }
 
