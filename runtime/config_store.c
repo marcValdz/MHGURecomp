@@ -257,7 +257,14 @@ static void publish_live(const Config *c, bool all) {
 // config_preview_end puts those back. A save keeps the previewed values: they are the file's from then on.
 static SDL_AtomicInt *const hot[] = {&live_fps, &live_fov, &live_mouse, &live_draw, &live_fxaa, &live_msaa, &live_vsync,
                                      &live_face, &live_menu_confirm, &live_background, &live_combo, &volume,
-                                     &mute_in_background, &live_fxaa_mode, &live_smooth, &live_aa};
+                                     &mute_in_background, &live_fxaa_mode, &live_smooth, &live_aniso, &live_kerning,
+                                     &live_bold, &live_fsr_sharpness, &live_fsr_reactive, &live_mouse_y,
+                                     &live_mouse_invert, &live_mouse_smooth, &live_stick_deadzone[0],
+                                     &live_stick_deadzone[1], &live_camera_key_speed, &live_stick_camera_smoothing,
+                                     &live_hdr_peak, &live_hdr_game, &live_hdr_ui, &live_hdr_tonemap, &live_hdr_gamma,
+                                     &live_hdr_exposure, &live_hdr_highlights, &live_hdr_shadows, &live_hdr_contrast,
+                                     &live_hdr_saturation, &live_hdr_highlight_saturation, &live_hdr_flare,
+                                     &live_hdr_bloom, &live_aa};
 #define NHOT (sizeof hot / sizeof hot[0])
 static int hot_before[NHOT];
 static bool previewing;
@@ -266,7 +273,15 @@ static void hot_values(const Config *c, int v[NHOT]) {
     const int all[NHOT] = {float_bits((float)c->fps), float_bits(c->fov), float_bits(c->mouse_sensitivity),
                            float_bits(c->draw_distance), c->fxaa, c->msaa, c->vsync, c->face_buttons, c->menu_confirm,
                            c->background_input, c->combo_window, c->volume, c->mute_in_background, c->fxaa_mode,
-                           c->smooth_gradients, c->aa};
+                           c->smooth_gradients, c->aniso, c->fix_kerning, c->bold_text, float_bits(c->fsr_sharpness),
+                           float_bits(c->fsr_reactive), float_bits(c->mouse_sensitivity_y), c->mouse_invert_y,
+                           float_bits(c->mouse_smoothing), c->stick_deadzone[0], c->stick_deadzone[1],
+                           c->camera_key_speed, c->stick_camera_smoothing, float_bits(c->hdr_peak),
+                           float_bits(c->hdr_game), float_bits(c->hdr_ui), c->hdr_tonemap, c->hdr_gamma,
+                           float_bits(c->hdr_exposure), float_bits(c->hdr_highlights), float_bits(c->hdr_shadows),
+                           float_bits(c->hdr_contrast), float_bits(c->hdr_saturation),
+                           float_bits(c->hdr_highlight_saturation), float_bits(c->hdr_flare), float_bits(c->hdr_bloom),
+                           c->aa};
     memcpy(v, all, sizeof all);
 }
 void config_preview(const Config *draft) {
