@@ -85,6 +85,8 @@ bool act_split(void);                     // Dash and the weapon R-action are tw
 // The settings menu's confirm position (config.h MENU_CONFIRM_SOUTH / EAST) that follows the controller's MenuConfirm
 // binding while the layer is on; -1: not bound to the bottom or right button, use the menu's own setting
 int act_menu_confirm_policy(void);
+// OpenTalk acts on what the hunter stands by, in this gameplay view (weapon away, a ConfirmTargets category, OpenTalk bound)
+bool act_confirm_target(int view);
 bool act_split_in(const struct ActProfile *p);
 // The hunter's B button is the roll while the left stick is pushed and the crouch while it is not. With Crouch bound
 // to an input of its own (any device or weapon class), or with Dodge and Interact on one input, the two are told apart: with the weapon away Crouch delivers B
@@ -223,6 +225,8 @@ bool act_parse_input(const char *token, int *code);  // "key:space" -> code
 void act_format_input(int code, char *buf, size_t size);
 void act_input_label(int code, char *buf, size_t size);  // "Space", "Mouse left", "Pad south": for a controls screen
 int act_input_device(int code);                 // 0 the controller, 1 keyboard and mouse, -1 neither (a sw: token)
+// A controller binding's confirm position (config.h MENU_CONFIRM_SOUTH / EAST); NULL (the default) or another input: -1
+int act_pad_position(const ActBinding *b);
 
 // ---- sampling (window thread)
 typedef struct {

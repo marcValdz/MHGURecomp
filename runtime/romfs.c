@@ -439,8 +439,8 @@ static File *file_in(Dir *d, const char *name) {
     return NULL;
 }
 
-// [Controls] GameConfirm: what the button icons look like in the archives as the mods left them (btnicons.c), so the
-// setting can swap them live: loc/arc/resident.arc (towns), each language's arc/quest_<lang>.arc and arc/title_<lang>.arc
+// What the button icons look like in the archives as the mods left them (btnicons.c), so the confirm bindings can swap
+// them live: loc/arc/resident.arc (towns), each language's arc/quest_<lang>.arc and arc/title_<lang>.arc
 static void learn_button_icons(Dir *root) {
     Dir *nx = find_dir(root, "nativeNX");
     File *f = file_in(find_dir(find_dir(nx, "loc"), "arc"), "resident.arc");
@@ -453,7 +453,7 @@ static void learn_button_icons(Dir *root) {
             if ((f = file_in(find_dir(nx->dirs[i], "arc"), name))) btnicons_learn(f->path);
         }
     }
-    LOG("[romfs] button icons: %d places known (GameConfirm swaps them live)\n", btnicons_known());
+    LOG("[romfs] button icons: %d places known (the confirm bindings swap them live)\n", btnicons_known());
 }
 static void sort_tree(Dir *d) {
     if (d->ndirs) qsort(d->dirs, d->ndirs, sizeof *d->dirs, by_name_dir);

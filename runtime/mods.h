@@ -64,8 +64,6 @@ void hitsync_init(void);  // multiplayer: hits as the hunter who made them saw t
 void partsync_init(void);  // multiplayer: part breaks reach the other games at once (runtime/net/partsync.c)
 void emsync_init(void);  // multiplayer: small monster sync's flood cap (runtime/net/emsync.c)
 void dummy_init(void);  // (debug) MHGU_DUMMY: a large monster held in front of the hunter, for testing attacks (runtime/hle/dummy.c)
-void gameconfirm_init(void);  // [Controls] GameConfirm: confirm with the bottom button (runtime/hle/gameconfirm.c)
-bool gameconfirm_swaps_menus(void);  // ... it is on: the menus' Confirm and Back are the other way round
 
 // Cheat codes (Atmosphere's format) from the .txt files in cheats/, beside mods/ (runtime/cheats.c)
 const char *cheats_dir(void);

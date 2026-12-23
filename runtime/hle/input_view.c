@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "../actions.h"
+#include "../btnicons.h"
 #include "../config.h"
 #include "../hle.h"
 #include "input.h"
@@ -323,6 +324,8 @@ MAPPER(12) MAPPER(13) MAPPER(14)
 static const HostFn mapper_fn[ACT_WEAPONS] = {mapper0, mapper1, mapper2, mapper3, mapper4, mapper5, mapper6, mapper7,
                                               mapper8, mapper9, mapper10, mapper11, mapper12, mapper13, mapper14};
 
+static void button_icons(void);
+
 // ---- the pad update: once per frame (the first of its two f_5de064 calls, mb1), latch the actions
 static void mb_update(Cpu *c) {
     uint32_t mb = c->r[0], sp = spad();
@@ -333,6 +336,7 @@ static void mb_update(Cpu *c) {
         const ActProfile *p = act_profile();
         g_on = act_enabled(), g_menus = p->menus, g_log = p->log, g_pointer = p->pointer;
         g_split = act_split();
+        button_icons();  // (before the pass-through below: turned off, the game's own icons come back)
     }
     if (!g_on) {  // (turned off in the settings menu: the game reads the pad as it is)
         fnhook_call_next(c, FN_MB_UPDATE);
@@ -411,6 +415,22 @@ static int gameplay_view(void) {
     if (g_town_frame && g_frame - g_town_frame <= 3) return ACT_VIEW_TOWN;
     return ACT_VIEW_HUNT_ANY;
 }
+// The face button icons follow the confirm bindings (runtime/btnicons.c). The bottom and right icons trade places in
+// the button font and the title while the menus confirm with the bottom button, and in the prompts' button sprite while
+// the prompt is done with it: a town's by TownInteract, a quest's by OpenTalk at one of its targets
+static bool on_south(const ActProfile *p, int id, int var) {
+    return act_pad_position(act_effective(p, 0, id, var, NULL)) == MENU_CONFIRM_SOUTH;
+}
+static void button_icons(void) {
+    bool menus = g_on && g_menus && act_menu_confirm_policy() == MENU_CONFIRM_SOUTH, prompt = false;
+    if (g_on) {
+        const ActProfile *p = act_profile();
+        int view = gameplay_view();
+        prompt = view == ACT_VIEW_TOWN ? on_south(p, ACT_TOWN_INTERACT, 0)
+                                       : act_confirm_target(view) && on_south(p, ACT_OPEN_TALK, g_var);
+    }
+    btnicons_set(menus, prompt);
+}
 // The town avatar's controls read some buttons from the menu word (its shortcuts: X World Map, Y Hunter Search) and the
 // rest from the gameplay word. The menu word the town's actions would give is kept beside the real one (tr_mb2: the
 // menu translator f_5de4f8 only adds the left stick's directions to the D-pad bits), and for this call the menu word's
@@ -453,10 +473,6 @@ void input_view_hunt_menu_reset(void) { g_hunt_menu_ns = 0; }
 bool input_view_menu_cancel(bool pad_b) {
     if (!g_on || !g_menus) return pad_b;
     return ((g_snap.hold[g_var] | g_snap.pulse[g_var]) >> ACT_MENU_CANCEL) & 1;
-}
-bool input_view_menu_confirm(bool pad_a) {
-    if (!g_on || !g_menus) return pad_a;
-    return ((g_snap.hold[g_var] | g_snap.pulse[g_var]) >> ACT_MENU_CONFIRM) & 1;
 }
 // CameraLeft / Right / Up / Down as held now (mousecam.c turns the hunt camera by them)
 unsigned input_view_camera_keys(void) {

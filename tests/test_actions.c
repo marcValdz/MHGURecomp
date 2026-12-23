@@ -934,6 +934,11 @@ static void test_menu_confirm_policy(void) {
     p = parse("[Actions]\nEnable=0\n[Actions.Pad]\nMenuConfirm = pad:south\n");
     act_use_profile(&p);
     CHECK(act_menu_confirm_policy() == -1, "layer off: own setting");
+    // (the button icons ask it of TownInteract and OpenTalk too)
+    ActBinding b;
+    CHECK(act_parse_binding("pad:south", &b) && act_pad_position(&b) == MENU_CONFIRM_SOUTH, "a binding on south");
+    CHECK(act_parse_binding("pad:east", &b) && act_pad_position(&b) == MENU_CONFIRM_EAST, "a binding on east");
+    CHECK(act_parse_binding("pad:west", &b) && act_pad_position(&b) == -1 && act_pad_position(NULL) == -1, "no position");
 }
 
 // Crouch never fires while the left stick is pushed (split from Dodge), with the weapon out or away; on an input of its
@@ -1274,6 +1279,10 @@ static void test_confirm_target(void) {
     CHECK(act_view(ACT_VIEW_SHEATHED, 0, s.hold[0], false) == 0x4000, "one input, no target: the roll");
     act_set_target(5);
     CHECK(act_view(ACT_VIEW_SHEATHED, 0, s.hold[0], false) == 0x2000, "one input, a box: the confirm");
+    CHECK(act_confirm_target(ACT_VIEW_SHEATHED) && !act_confirm_target(ACT_VIEW_MB1) && !act_confirm_target(ACT_VIEW_TOWN),
+          "OpenTalk acts on a box with the weapon away only");
+    act_set_target(1);
+    CHECK(!act_confirm_target(ACT_VIEW_SHEATHED), "OpenTalk does not act on a gather point");
     // OpenTalkAlsoInteract: both keys press A at an open/talk target
     ActProfile both = parse("[Actions]\nEnable=1\nConfirmTargets=5\nOpenTalkAlsoInteract=1\n[Actions.Pad]\nOpenTalk = pad:south\nDodge = pad:south\nInteract = pad:north\n");
     act_use_profile(&both);

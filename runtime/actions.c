@@ -724,14 +724,14 @@ static bool act_crouch_clash_in(const ActProfile *p, char *which) {
         }
     return false;
 }
-// What the controller's MenuConfirm is bound to, as the settings menu's confirm position: the bottom button (pad:south)
-// or the right one (pad:east); any other input, None and the default are -1 (the menu keeps its own setting)
-static int confirm_policy_in(const ActProfile *p) {
-    const ActBinding *b = binding_in(p, 0, ACT_MENU_CONFIRM, 0, NULL);
+// A controller binding as a confirm position: the bottom button (pad:south) or the right one (pad:east); any other
+// input, None and the default (NULL) are -1. MenuConfirm's is the settings menu's (-1: it keeps its own setting)
+int act_pad_position(const ActBinding *b) {
     if (!b || b->n < 1 || b->alt[0].n != 1) return -1;
     int c = b->alt[0].code[0];
     return c == ACT_PAD + SDL_GAMEPAD_BUTTON_SOUTH ? MENU_CONFIRM_SOUTH : c == ACT_PAD + SDL_GAMEPAD_BUTTON_EAST ? MENU_CONFIRM_EAST : -1;
 }
+static int confirm_policy_in(const ActProfile *p) { return act_pad_position(binding_in(p, 0, ACT_MENU_CONFIRM, 0, NULL)); }
 int act_menu_confirm_policy(void) { return atomic_load(&prof_confirm); }
 void act_use_profile(const ActProfile *p) {
     lock();
@@ -1343,6 +1343,7 @@ static uint32_t state_of(int view, uint32_t ew, bool bar) {
     if ((st & ST_AWAY) && target_is_confirm()) st |= ST_CONFIRM;
     return st;
 }
+bool act_confirm_target(int view) { return (state_of(view, 0, false) & ST_CONFIRM) != 0; }
 // The bits of action i that count in this state (see scopes[]); where Crouch is split from Dodge the weapon-away
 // state also tells them apart by the stick, and Interact wins an input it has with Crouch
 static uint32_t scoped_bits(int i, uint32_t bits, uint32_t st, uint64_t active) {

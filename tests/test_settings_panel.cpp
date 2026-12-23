@@ -299,9 +299,6 @@ int main() {
     assert(!settings_panel_dirty() && opened);
     tab();
     selected("controller");
-    down_to("face");
-    down();
-    selected("game.confirm");
     // The Keybinds submenu: a key chosen for B, then a mouse button as its second; the recomp's own keys refused
     press(ImGuiKey_Home);
     down_to("keybinds");

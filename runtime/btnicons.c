@@ -1,5 +1,5 @@
-// The face button icons for [Controls] GameConfirm = South (btnicons.h), so every prompt shows the button that does
-// it, as the setting is saved. The icons are in three BC3 textures, one level, block-linear (runtime/nvn/tegra.c). The
+// The face button icons for confirm on the bottom button (btnicons.h), so every prompt shows the button that does it,
+// as the bindings are saved. The icons are in three BC3 textures, one level, block-linear (runtime/nvn/tegra.c). The
 // archives are read once, at start, as the mods left them: where each icon is and what it looks like with the button
 // swapped (a "known" region of a texture). The game fills its textures with a copy it does not show again, so each is
 // told as it is copied in (btnicons_copied): a texture whose region has the bytes of a known one is the renderer's
@@ -11,7 +11,7 @@
 //   bottom and the right cell trade places.
 // - The field prompts' button (gather, carve, open a box...), one sprite for every prompt in the quest HUD texture
 //   GUI\99_texture\HD_hud00_BM_NOMIP (quest_<language>.arc), in its row of L, the left, top, bottom and right face
-//   buttons, and R. Which button a prompt takes depends on the prompt (runtime/hle/gameconfirm.c), so the bottom
+//   buttons, and R. Which button a prompt takes depends on the prompt (runtime/hle/input_view.c), so the bottom
 //   and right sprites trade places only while a prompt should show the bottom button.
 // - The title's "Press" button, baked into HD_title00 (title_<language>.arc): drawn as a shape, below.
 #include "btnicons.h"
@@ -216,7 +216,7 @@ static bool title_cross(uint8_t *tex, uint32_t size) {
 }
 
 // ---- what is known, and which of the renderer's textures show it
-enum { KIND_MENU, KIND_HUD };  // the font and the title follow GameConfirm; the prompts' button also the prompt shown
+enum { KIND_MENU, KIND_HUD };  // the font and the title follow MenuConfirm; the prompts' button also the prompt shown
 typedef struct {
     int kind;
     uint32_t w, h, x, y, rw, rh;  // the texture's size, and the region (pixels)
@@ -330,7 +330,7 @@ void btnicons_copied(void *t, uint8_t *blocks, uint32_t w, uint32_t h, uint32_t 
             if (!g_seen[j].t) slot = j;
         if (slot >= 0) {
             static bool logged[2];
-            if (!logged[k->kind]) LOG("[gameconfirm] the %s found in a %ux%u texture\n", k->kind == KIND_HUD ? "prompts' button" : "button icons", w, h), logged[k->kind] = true;
+            if (!logged[k->kind]) LOG("[btnicons] the %s found in a %ux%u texture\n", k->kind == KIND_HUD ? "prompts' button" : "button icons", w, h), logged[k->kind] = true;
             g_seen[slot].k = k, g_seen[slot].swapped = g_want[k->kind], g_seen[slot].t = t;
             if (g_want[k->kind])  // (copied in while the bottom button is wanted: in already swapped)
                 for (uint32_t r = 0; r < k->rh / 4; r++)

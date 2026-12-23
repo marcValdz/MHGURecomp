@@ -120,7 +120,6 @@ static void boot(const char *root) {
     partsync_init();  // (multiplayer: part breaks reach the other games at once: runtime/net/partsync.c)
     emsync_init();  // (multiplayer: a small monster's message flood is capped: runtime/net/emsync.c)
     netrate_init();  // (debug, MHGU_NETRATE: runtime/hle/netrate.c)
-    gameconfirm_init();  // ([Controls] GameConfirm, confirm with the bottom button: runtime/hle/gameconfirm.c)
     cheats_init();  // (cheat codes from cheats/: runtime/cheats.c)
     discord_init();  // (Discord Rich Presence: runtime/net/discord.c, runtime/hle/presence.c)
     { void ldn_friends_start(void); ldn_friends_start(); }  // (friends on the hub server: runtime/net/ldn.c; after ui_init's SaveLocation)

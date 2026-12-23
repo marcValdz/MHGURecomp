@@ -12,7 +12,6 @@ enum { DISPLAY_WINDOWED, DISPLAY_FULLSCREEN, DISPLAY_BORDERLESS };
 enum { FACE_POSITION, FACE_LABEL };
 enum { COMBO_LENIENT, COMBO_STRICT };  // [Controls] ComboInputWindow (runtime/hle/combowin.c)
 enum { MENU_CONFIRM_ORIGINAL, MENU_CONFIRM_SOUTH, MENU_CONFIRM_EAST };
-enum { GAME_CONFIRM_ORIGINAL, GAME_CONFIRM_SOUTH };  // [Controls] GameConfirm (runtime/hle/gameconfirm.c)
 enum { FXAA_ORIGINAL, FXAA_311 };  // [Anti-aliasing] FXAAMode (runtime/nvn/vulkan/exec.c)
 enum { AUDIO_OUT_STEREO, AUDIO_OUT_51 };  // [Audio] Output (runtime/services/audio.c)
 enum { VSYNC_OFF, VSYNC_LOW_LATENCY, VSYNC_SMOOTH };  // [Performance] VSync: immediate, mailbox, FIFO (nvn/vulkan/device.c)
@@ -196,7 +195,6 @@ typedef struct {
     int bottom_window;        // [Dual Screen] Window (PC): BOTTOM_WINDOW_*, how the bottom screen's window shows
     int swap_screens;         // [Dual Screen] SwapScreens (Android): the game on the second display, the bottom screen on the game's
     int aa;                   // [Anti-aliasing] AntiAliasing: AA_*, what draws in the game's FXAA pass
-    int game_confirm;         // [Controls] GameConfirm: GAME_CONFIRM_*, the game's confirm button (runtime/hle/gameconfirm.c)
 } Config;
 // The dual-screen bottom screen: in every build with the Vulkan renderer. The second display is Android's (a
 // Presentation: android/java/.../DualScreen.java, second_display_android.c), or on PC another monitor (an SDL window:
@@ -397,7 +395,6 @@ int config_live_discord_hunter(void);  // [Discord] ShowHunter
 int config_live_share_urgent(void);    // [Multiplayer] ShareUrgentCredit
 int config_live_share_deviant(void);   // [Multiplayer] ShareDeviantCredit
 int config_live_aa(void);
-int config_live_game_confirm(void);
 void config_live_ldn(char *server, size_t server_size, char *key, size_t key_size);  // [Multiplayer] Server, Key
 bool config_restart_required(const Config *draft); // Raw cold fields vs this process's startup INI values.
 // Quick apply: the settings menu's unsaved hot values made live (config_preview), and the live values from before

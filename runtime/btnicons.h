@@ -1,4 +1,4 @@
-// [Controls] GameConfirm = South: the bottom and right face buttons' icons (btnicons.c).
+// The bottom and right face buttons' icons, trading places as the confirm bindings ask (btnicons.c).
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
@@ -12,7 +12,7 @@ int btnicons_known(void);
 
 // The renderer's copies of those textures: a BC3 texture's level 0 as the game copies it in, blocks row after row,
 // which may be one (nvn/vulkan/exec.c, render thread); a texture going away (nvn/objects.c); and which button each
-// shows, set every frame from the game's thread (runtime/hle/gameconfirm.c): the font and the title, and the prompts'
+// shows, set every frame from the game's thread (runtime/hle/input_view.c): the font and the title, and the prompts'
 // button. The textures are NvnTexture *.
 void btnicons_copied(void *texture, uint8_t *blocks, uint32_t w, uint32_t h, uint32_t format);
 void btnicons_texture_gone(void *texture);

@@ -311,6 +311,18 @@ roll keeps it. On a separate input the roll is untouched everywhere.
 An empty `ConfirmTargets=` (the default is 5,8,9,13,17) changes nothing at all: no category is an open/talk one,
 `OpenTalk` never delivers a bit, and `Interact` keeps every input it had.
 
+### Button icons
+
+The game's face button icons follow these bindings (`runtime/btnicons.c`, set once a frame by
+`runtime/hle/input_view.c`): the bottom and right icons trade places, in the renderer's copies of their textures, so a
+prompt shows the button that does it. Saving applies it at once; with nothing bound this way the icons are the game's own.
+
+| Icons | Trade places while |
+|---|---|
+| The button font (menus, messages) and the title's "Press" button | The layer is on, `ManageMenus` is on and `MenuConfirm` is `pad:south` |
+| The prompts' button, in a town | `TownInteract` is `pad:south` |
+| The prompts' button, in a quest | `OpenTalk` is `pad:south` and acts on the prompt shown (weapon away, a `ConfirmTargets` category) |
+
 ```ini
 [Actions]
 ; ConfirmTargets: only needed to change the default 5,8,9,13,17 (empty: OpenTalk off)
