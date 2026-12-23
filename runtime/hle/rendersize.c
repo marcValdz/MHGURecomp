@@ -114,12 +114,18 @@ static void note_written(uint32_t addr, int slot, int w, int h) {
         if (bases[i].addr == addr) { bases[i].written[slot][0] = w, bases[i].written[slot][1] = h; return; }
 }
 
-// A target's size for a 3D picture of W x H, from its start-up size bw x bh (f_d084a4's rounding for the others)
+// A target's size for a 3D picture of W x H, from its start-up size bw x bh. The game draws its post passes' targets
+// (1/2 to 1/32 of the picture) at the picture's size halved, rounded down, and samples all of each: they have to be
+// exactly that large (f_d084a4's rounding up to 4, for the others, leaves an undrawn edge that ends up in the picture).
+static int side_of(int b, int from, int to) {
+    if (to == from) return b;
+    int d = 1;
+    while (from / d > b) d *= 2;
+    if (from / d == b) return to / d;
+    return ((int)((float)b * (float)to / (float)from) + 3) & ~3;
+}
 static void size_of(int bw, int bh, int W, int H, int *w, int *h) {
-    if (W == w0_ && H == h0_) { *w = bw, *h = bh; return; }
-    if (bw == w0_ && bh == h0_) { *w = W, *h = H; return; }
-    *w = ((int)((float)bw * (float)W / (float)w0_) + 3) & ~3;
-    *h = ((int)((float)bh * (float)H / (float)h0_) + 3) & ~3;
+    *w = side_of(bw, w0_, W), *h = side_of(bh, h0_, H);
 }
 
 // Every target's size in slot as wanted for W x H (and, with fix, written so). false: one is not (a new target).
